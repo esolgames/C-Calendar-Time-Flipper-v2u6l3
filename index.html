@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Calendar Time-Flipper - Past Expressions Game</title>
+    
+    <!-- Tailwind CSS for Responsive Layout -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&family=Quicksand:wght@500;600;700;900&display=swap');
+
+        body {
+            font-family: 'Quicksand', sans-serif;
+            background-color: #fef2f2; /* Soft pastel red/orange background */
+            background-image: radial-gradient(#fca5a5 1.5px, transparent 1.5px);
+            background-size: 24px 24px;
+        }
+
+        h1, h2, h3, .brand-font, .card-btn {
+            font-family: 'Fredoka One', cursive;
+        }
+
+        /* Lined paper logbook decoration */
+        .logbook-paper {
+            background-color: #fff;
+            background-image: linear-gradient(#e2e8f0 1.1px, transparent 1.1px);
+            background-size: 100% 28px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.05);
+        }
+
+        /* Spiral Ring decoration on Desk Calendar */
+        .calendar-ring {
+            width: 10px;
+            height: 24px;
+            background: linear-gradient(135deg, #94a3b8, #475569);
+            border-radius: 9999px;
+            box-shadow: inset -2px -2px 4px rgba(0,0,0,0.3);
+        }
+
+        /* 3D Calendar Card Flipping Animation */
+        .date-card {
+            perspective: 1000px;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .flip-active {
+            transform: rotateY(360deg);
+        }
+
+        /* Focus highlighted dates */
+        .date-highlight-amber {
+            border-color: #f59e0b !important;
+            background-color: #fffbeb !important;
+            box-shadow: 0 0 0 4px rgba(245, 158, 11, 0.25);
+        }
+
+        .date-highlight-emerald {
+            border-color: #10b981 !important;
+            background-color: #ecfdf5 !important;
+            box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.35);
+        }
+
+        /* Spring shake feedback for incorrect choices */
+        @keyframes wobbleEffect {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+        .shake-active {
+            animation: wobbleEffect 0.3s ease-in-out;
+        }
+
+        /* Speech synthesis wave indicator */
+        .wave-bar {
+            animation: vocalWave 1s ease-in-out infinite alternate;
+            animation-play-state: paused;
+        }
+        .wave-bar:nth-child(2) { animation-delay: 0.15s; }
+        .wave-bar:nth-child(3) { animation-delay: 0.3s; }
+        .wave-bar:nth-child(4) { animation-delay: 0.45s; }
+
+        @keyframes vocalWave {
+            0% { height: 4px; }
+            100% { height: 22px; }
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between pb-6">
+
+    <!-- Top Navigation Header -->
+    <header class="bg-white shadow-sm border-b border-red-100 py-3 px-4 z-10">
+        <div class="max-w-4xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-3">
+            <div class="flex items-center gap-2">
+                <span class="text-3xl">📅</span>
+                <div>
+                    <h1 class="text-xl md:text-2xl text-red-800 tracking-wide">The Calendar Time-Flipper</h1>
+                    <p class="text-xs text-red-500 font-bold">Unit 6: Time & Routines • Past Expression Matcher</p>
+                </div>
+            </div>
+
+            <!-- Progression Track -->
+            <div class="flex items-center gap-3 bg-red-50 border border-red-100 px-4 py-1.5 rounded-full">
+                <span class="text-xs font-black text-red-700">Days Logged:</span>
+                <div class="relative w-24 bg-red-200 h-2.5 rounded-full overflow-hidden">
+                    <div id="progressBar" class="bg-red-500 h-full w-0 transition-all duration-300"></div>
+                </div>
+                <span id="progressLabel" class="text-xs font-black text-red-800">0 / 6</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Game Window Grid -->
+    <main class="max-w-4xl mx-auto px-4 py-4 w-full flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        
+        <!-- LEFT PANEL: Dynamic Desk Calendar View (7 Columns) -->
+        <section class="lg:col-span-7 bg-white p-5 rounded-3xl border border-red-100 shadow-md flex flex-col justify-between min-h-[420px]">
+            <div class="w-full flex justify-between items-center pb-2 border-b border-slate-100">
+                <span class="bg-red-100 text-red-800 font-black text-xs px-3 py-1 rounded-full uppercase tracking-wider">🗓️ Walter's Calendar</span>
+                <span class="text-xs font-black text-red-500 uppercase tracking-widest">May 2026</span>
+            </div>
+
+            <!-- Custom spiral ring binder decorations on desk stand calendar -->
+            <div class="w-full flex justify-around px-8 -mb-4 mt-2 select-none pointer-events-none">
+                <div class="calendar-ring"></div>
+                <div class="calendar-ring"></div>
+                <div class="calendar-ring"></div>
+                <div class="calendar-ring"></div>
+            </div>
+
+            <!-- Desktop Calendar Grid (May 10 to May 23) -->
+            <div id="calendarCardGrid" class="grid grid-cols-7 gap-2 w-full flex-1 bg-slate-50 border-2 border-slate-200 rounded-2xl p-3 mt-1 shadow-inner min-h-[220px]">
+                <!-- Day headers -->
+                <div class="text-[9px] font-black text-slate-400 text-center uppercase tracking-wide">Sun</div>
+                <div class="text-[9px] font-black text-slate-400 text-center uppercase tracking-wide">Mon</div>
+                <div class="text-[9px] font-black text-slate-400 text-center uppercase tracking-wide">Tue</div>
+                <div class="text-[9px] font-black text-slate-400 text-center uppercase tracking-wide">Wed</div>
+                <div class="text-[9px] font-black text-slate-400 text-center uppercase tracking-wide">Thu</div>
+                <div class="text-[9px] font-black text-slate-400 text-center uppercase tracking-wide">Fri</div>
+                <div class="text-[9px] font-black text-slate-400 text-center uppercase tracking-wide">Sat</div>
+                
+                <!-- Dynamic day cards render here -->
+            </div>
+
+            <!-- Floating Digital Clock Label -->
+            <div class="w-full flex justify-between items-center text-xs font-black text-slate-400 uppercase mt-4 select-none">
+                <span class="flex items-center gap-1.5"><span class="text-red-500">📍</span> <span id="todayLabel">Today is Saturday, May 23rd</span></span>
+                <span class="text-slate-300">Desk Stand Mode</span>
+            </div>
+        </section>
+
+        <!-- RIGHT PANEL: Lined Logbook Prompt & Choice Cards (5 Columns) -->
+        <section class="lg:col-span-5 flex flex-col justify-between gap-4">
+            
+            <!-- Spiral Lined Logbook Note Sheet -->
+            <div id="logbookCard" class="logbook-paper border-l-4 border-red-400 rounded-3xl p-5 flex-1 flex flex-col justify-between min-h-[240px]">
+                <div>
+                    <span class="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-2">Diary Entry</span>
+                    
+                    <div class="relative pl-6 py-2">
+                        <!-- Left margin line decoration -->
+                        <div class="absolute left-1 top-0 bottom-0 w-0.5 bg-red-300/40"></div>
+                        <p id="targetDiarySentence" class="text-base md:text-lg font-bold text-slate-700 leading-loose tracking-wide">
+                            Walter fixed his car two days <span id="blank" class="bg-red-50 text-red-800 border-2 border-dashed border-red-300 px-4 py-1.5 rounded-xl mx-1 inline-block min-w-[90px] h-[36px] align-middle text-sm text-center font-black transition-all">?</span> he took the citizenship exam.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Speaking practicing prompt guide -->
+                <div class="bg-amber-50/60 border border-amber-200/50 rounded-2xl p-3 flex items-center gap-3 my-4">
+                    <span class="text-2xl animate-pulse">💭</span>
+                    <p class="text-[11px] font-semibold text-amber-800 leading-tight">
+                        "Whisper the full sentence out loud to practice speaking, then choose!"
+                    </p>
+                </div>
+
+                <!-- Word speed adjustments -->
+                <div class="pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <button onclick="speakCorrectModelPhrase()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold px-3 py-1.5 rounded-lg text-xs flex items-center gap-2 transition-all">
+                        🔊 Hear Question
+                    </button>
+                    <div class="flex items-center gap-2">
+                        <!-- Sound wave bars -->
+                        <div class="flex items-end gap-1 h-5 justify-center">
+                            <div class="w-0.5 bg-red-500 rounded-full wave-bar" style="height: 4px;"></div>
+                            <div class="w-0.5 bg-red-500 rounded-full wave-bar" style="height: 12px;"></div>
+                            <div class="w-0.5 bg-red-500 rounded-full wave-bar" style="height: 8px;"></div>
+                            <div class="w-0.5 bg-red-500 rounded-full wave-bar" style="height: 16px;"></div>
+                        </div>
+                        <select id="tempoSelect" class="bg-slate-100 border border-slate-200 text-slate-600 text-xs font-bold px-2 py-1 rounded outline-none">
+                            <option value="0.7">0.7x (Slow)</option>
+                            <option value="0.85" selected>0.85x</option>
+                            <option value="1.0">1.0x</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Grammatical Hint Explanation drawer panel -->
+            <div id="correctionFeedbackBox" class="hidden bg-white border border-red-200 rounded-3xl p-4 shadow-md text-center flex flex-col sm:flex-row items-center justify-between gap-3 animate-bounce-once">
+                <div class="text-left">
+                    <p class="text-red-700 font-bold text-[10px] uppercase tracking-wider mb-0.5">⚠️ Grammar Check</p>
+                    <p id="feedbackTipText" class="text-slate-600 font-bold text-xs leading-normal">"before" indicates earlier than another event.</p>
+                </div>
+                <button onclick="applyAutoSortFallback()" class="bg-blue-100 hover:bg-blue-200 active:scale-95 text-blue-800 text-[10px] font-black px-4 py-2 rounded-xl transition-all shadow-sm shrink-0">
+                    🔧 Auto-Place
+                </button>
+            </div>
+
+            <!-- Giant tactile cards taking up lower screen space -->
+            <div class="bg-white p-4 rounded-3xl border border-red-100 shadow-md">
+                <span class="text-xs font-black text-slate-400 uppercase tracking-widest block text-center mb-3">Choose the correct past expression:</span>
+                <div id="choiceCardsDeck" class="grid grid-cols-2 gap-3">
+                    <!-- Dynamic button cards -->
+                </div>
+            </div>
+
+        </section>
+    </main>
+
+    <!-- Success Completion screen modal -->
+    <div id="victoryModal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-[32px] p-8 max-w-sm w-full text-center shadow-2xl border border-slate-100 transform scale-95 transition-all">
+            <span class="text-7xl">🏡</span>
+            <h3 class="text-3xl text-emerald-600 mt-4 mb-2">Excellent!</h3>
+            <p class="text-slate-600 font-bold text-base mb-6">You read all calendar dates perfectly, mastered past time expressions, and completed Walter's diary log!</p>
+            <button onclick="restartCalendar()" class="w-full bg-red-500 hover:bg-red-600 text-white font-extrabold py-3.5 px-6 rounded-2xl shadow-lg shadow-red-200 transition-all active:scale-95 text-lg">Manage Diary Again</button>
+        </div>
+    </div>
+
+    <!-- Active Gameplay Logic Script -->
+    <script>
+        // Calendar days database (Walter's Schedule, May 10 to May 23)
+        const calendarSchedule = [
+            { day: 10, name: "Sun", desc: "Shop for gift" },
+            { day: 11, name: "Mon", desc: "Begin job" },
+            { day: 12, name: "Tue", desc: "Fix car" },
+            { day: 13, name: "Wed", desc: "Study exam" },
+            { day: 14, name: "Thu", desc: "Citizenship exam" },
+            { day: 15, name: "Fri", desc: "Basketball" },
+            { day: 16, name: "Sat", desc: "Graduation / Dinner" },
+            { day: 17, name: "Sun", desc: "" },
+            { day: 18, name: "Mon", desc: "" },
+            { day: 19, name: "Tue", desc: "Driving test" },
+            { day: 20, name: "Wed", desc: "Doctor Appt" },
+            { day: 21, name: "Thu", desc: "Return books" },
+            { day: 22, name: "Fri", desc: "Lunch (Carina)" },
+            { day: 23, name: "Sat", desc: "Lunch (Mario)" }
+        ];
+
+        // Past time expression level questions
+        const levelsDatabase = [
+            {
+                id: 1,
+                blankText: "Walter fixed his car two days <span id='verbBlank' class='bg-red-50 text-red-800 border-2 border-dashed border-red-300 px-4 py-1.5 rounded-xl mx-1 inline-block min-w-[90px] h-[36px] align-middle text-sm text-center font-black transition-all'>?</span> he took the citizenship exam.",
+                correctOption: "before",
+                highlightDays: [12, 14], // May 12: Fix car, May 14: Citizenship Exam
+                modelSentence: "Walter fixed his car two days before he took the citizenship exam.",
+                tip: "Fixing his car was on May 12th, and the exam was on May 14th. May 12th is before May 14th."
+            },
+            {
+                id: 2,
+                blankText: "Carina's graduation was a week <span id='verbBlank' class='bg-red-50 text-red-800 border-2 border-dashed border-red-300 px-4 py-1.5 rounded-xl mx-1 inline-block min-w-[90px] h-[36px] align-middle text-sm text-center font-black transition-all'>?</span>.",
+                correctOption: "ago",
+                highlightDays: [16, 23], // May 16: Graduation, May 23: Today
+                modelSentence: "Carina's graduation was a week ago.",
+                tip: "Today is May 23rd. Her graduation was May 16th, which is exactly 7 days (1 week) in the past."
+            },
+            {
+                id: 3,
+                blankText: "Walter began his new job <span id='verbBlank' class='bg-red-50 text-red-800 border-2 border-dashed border-red-300 px-4 py-1.5 rounded-xl mx-1 inline-block min-w-[90px] h-[36px] align-middle text-sm text-center font-black transition-all'>?</span> week.",
+                correctOption: "last",
+                highlightDays: [11, 23], // May 11: Begin Job, May 23: Today
+                modelSentence: "Walter began his new job last week.",
+                tip: "Today is Saturday, May 23rd. Walter started his job on Monday, May 11th, which is in the previous week."
+            },
+            {
+                id: 4,
+                blankText: "The family had dinner together <span id='verbBlank' class='bg-red-50 text-red-800 border-2 border-dashed border-red-300 px-4 py-1.5 rounded-xl mx-1 inline-block min-w-[90px] h-[36px] align-middle text-sm text-center font-black transition-all'>?</span> Carina's graduation.",
+                correctOption: "after",
+                highlightDays: [16], // May 16: Graduation (2pm) & Dinner (6:30pm)
+                modelSentence: "The family had dinner together after Carina's graduation.",
+                tip: "Graduation was at 2:00 p.m., and dinner was at 6:30 p.m. Dinner is after graduation."
+            },
+            {
+                id: 5,
+                blankText: "Walter shopped for his sister's graduation present the day <span id='verbBlank' class='bg-red-50 text-red-800 border-2 border-dashed border-red-300 px-4 py-1.5 rounded-xl mx-1 inline-block min-w-[90px] h-[36px] align-middle text-sm text-center font-black transition-all'>?</span> he started his new job.",
+                correctOption: "before",
+                highlightDays: [10, 11], // May 10: Shop for gift, May 11: Begin Job
+                modelSentence: "Walter shopped for his sister's graduation present the day before he started his new job.",
+                tip: "Shopping was on May 10th, and his job started on May 11th. May 10th is the day before May 11th."
+            },
+            {
+                id: 6,
+                blankText: "Walter took his driving test four days <span id='verbBlank' class='bg-red-50 text-red-800 border-2 border-dashed border-red-300 px-4 py-1.5 rounded-xl mx-1 inline-block min-w-[90px] h-[36px] align-middle text-sm text-center font-black transition-all'>?</span>.",
+                correctOption: "ago",
+                highlightDays: [19, 23], // May 19: Driving test, May 23: Today
+                modelSentence: "Walter took his driving test four days ago.",
+                tip: "Today is May 23rd. The driving test was on May 19th. 23 minus 19 is 4 days."
+            }
+        ];
+
+        let currentLevelIndex = 0;
+        let speechTempo = 0.85;
+
+        // Custom Sound Synthesizer (Web Audio API) for paper crinkles
+        function playSfx(type) {
+            try {
+                const AudioContext = window.AudioContext || window.webkitAudioContext;
+                if (!AudioContext) return;
+                const ctx = new AudioContext();
+                const now = ctx.currentTime;
+
+                if (type === 'crinkle') {
+                    // Simulates paper-crinkle by triggering overlapping short filtered noise bursts
+                    const bufferSize = ctx.sampleRate * 0.15; // 0.15s buffer
+                    const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+                    const data = buffer.getChannelData(0);
+                    for (let i = 0; i < bufferSize; i++) {
+                        data[i] = Math.random() * 2 - 1;
+                    }
+
+                    // Play 3 rapid crackling overlapping taps
+                    for (let i = 0; i < 3; i++) {
+                        const noise = ctx.createBufferSource();
+                        noise.buffer = buffer;
+                        const filter = ctx.createBiquadFilter();
+                        filter.type = 'bandpass';
+                        filter.frequency.value = 1000 + (Math.random() * 800);
+                        
+                        const gain = ctx.createGain();
+                        gain.gain.setValueAtTime(0.12, now + (i * 0.05));
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + (i * 0.05) + 0.1);
+
+                        noise.connect(filter);
+                        filter.connect(gain);
+                        gain.connect(ctx.destination);
+                        noise.start(now + (i * 0.05));
+                        noise.stop(now + (i * 0.05) + 0.12);
+                    }
+                } else if (type === 'error') {
+                    // Soft low warning buzzer
+                    const osc = ctx.createOscillator();
+                    const gain = ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(140, now);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.25);
+                    osc.connect(gain);
+                    gain.connect(ctx.destination);
+                    osc.start();
+                    osc.stop(now + 0.25);
+                } else if (type === 'complete') {
+                    // Upbeat success fanfare scale
+                    const notes = [523.25, 659.25, 783.99, 1046.50];
+                    notes.forEach((freq, i) => {
+                        const osc = ctx.createOscillator();
+                        const gain = ctx.createGain();
+                        osc.connect(gain);
+                        gain.connect(ctx.destination);
+                        osc.frequency.setValueAtTime(freq, now + (i * 0.08));
+                        gain.gain.setValueAtTime(0.1, now + (i * 0.08));
+                        gain.gain.exponentialRampToValueAtTime(0.01, now + (i * 0.08) + 0.2);
+                        osc.start(now + (i * 0.08));
+                        osc.stop(now + (i * 0.08) + 0.2);
+                    });
+                }
+            } catch (e) {
+                console.warn('Web Audio synthesis initialized.');
+            }
+        }
+
+        // Initialize level and build calendar days
+        function initLevel() {
+            const level = levelsDatabase[currentLevelIndex];
+
+            // Progress tracking
+            const percentage = (currentLevelIndex / levelsDatabase.length) * 100;
+            document.getElementById('progressBar').style.width = `${percentage}%`;
+            document.getElementById('progressLabel').textContent = `${currentLevelIndex} / ${levelsDatabase.length}`;
+
+            // Draw current question template
+            document.getElementById('targetDiarySentence').innerHTML = level.blankText;
+
+            // Draw dynamic 14-day calendar cells
+            drawCalendarGrid(level.highlightDays, false);
+
+            // Draw action choice buttons
+            drawChoiceCards();
+
+            // Hide correction drawer
+            document.getElementById('correctionFeedbackBox').classList.add('hidden');
+
+            // No-Spoilers: Voice only "Today is May twenty-third" to set up context
+            setTimeout(() => {
+                speakSpeechSynthesis("Today is Saturday, May twenty-third.");
+            }, 300);
+        }
+
+        // Render structural calendar days
+        function drawCalendarGrid(highlightDaysArray, isCorrectMatch) {
+            const grid = document.getElementById('calendarCardGrid');
+            
+            // Clear existing day items (keep headers only)
+            const headers = Array.from(grid.querySelectorAll('div')).slice(0, 7);
+            grid.innerHTML = '';
+            headers.forEach(h => grid.appendChild(h));
+
+            calendarSchedule.forEach(item => {
+                const cell = document.createElement('div');
+                
+                // Card base state
+                let cellClasses = "date-card bg-white border border-slate-200 rounded-xl p-1.5 flex flex-col justify-between text-left h-[75px] shadow-sm select-none relative overflow-hidden";
+                
+                // Apply highlights
+                if (highlightDaysArray.includes(item.day)) {
+                    if (isCorrectMatch) {
+                        cellClasses += " date-highlight-emerald flip-active";
+                    } else {
+                        cellClasses += " date-highlight-amber";
+                    }
+                }
+
+                cell.className = cellClasses;
+
+                // Today badge
+                const todayBadge = (item.day === 23) 
+                    ? `<span class="absolute top-1 right-1 w-2.5 h-2.5 rounded-full bg-red-500 shadow-md shadow-red-500/50 animate-pulse" title="Today"></span>` 
+                    : "";
+
+                cell.innerHTML = `
+                    <div class="flex justify-between items-center w-full">
+                        <span class="text-xs font-black text-slate-800">${item.day}</span>
+                        ${todayBadge}
+                    </div>
+                    <p class="text-[8px] font-black text-slate-500 leading-tight uppercase truncate mt-1">${item.desc}</p>
+                `;
+                grid.appendChild(cell);
+            });
+        }
+
+        // Draw choice cards grid
+        function drawChoiceCards() {
+            const container = document.getElementById('choiceCardsDeck');
+            container.innerHTML = '';
+
+            const options = ["ago", "last", "before", "after"];
+
+            options.forEach((op, idx) => {
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = "card-btn bg-white hover:bg-slate-50 border-4 border-slate-200 active:scale-95 text-slate-700 font-black p-4 text-base md:text-lg rounded-2xl shadow-md transition-all text-center uppercase tracking-wide hover:border-red-300";
+                btn.id = `choice-${idx}`;
+                btn.textContent = op;
+                btn.onclick = () => verifyExpressionChoice(op, btn);
+                container.appendChild(btn);
+            });
+        }
+
+        // Verify past expression choice correctness
+        function verifyExpressionChoice(selectedOp, buttonElement) {
+            const level = levelsDatabase[currentLevelIndex];
+            const blank = document.getElementById('verbBlank');
+
+            if (selectedOp === level.correctOption) {
+                // SUCCESS MATCH
+                playSfx('crinkle');
+
+                // Animate blank box morph fill
+                if (blank) {
+                    blank.textContent = level.correctOption;
+                    blank.className = "bg-emerald-500 text-white font-black border-2 border-emerald-700 px-4 py-1.5 rounded-xl mx-1 inline-block animate-pop-up uppercase tracking-widest scale-105";
+                }
+
+                // Update chosen button visual color states
+                buttonElement.className = "card-btn bg-emerald-500 border-4 border-emerald-600 text-white font-black p-4 text-base md:text-lg rounded-2xl shadow-lg transition-all text-center uppercase tracking-wide";
+
+                // Terminate correction support panel if visible
+                document.getElementById('correctionFeedbackBox').classList.add('hidden');
+
+                // Re-render calendar cells with green success flip state
+                drawCalendarGrid(level.highlightDays, true);
+
+                // Play completed sentence context verbal track
+                setTimeout(() => {
+                    speakSpeechSynthesis(level.modelSentence);
+                }, 400);
+
+                // Progress Level steps
+                setTimeout(() => {
+                    nextLevel();
+                }, 3400);
+
+            } else {
+                // INCORRECT EXPRESSION SELECTION
+                playSfx('error');
+
+                // Shake selected card red
+                buttonElement.classList.add('shake-effect', 'bg-red-50', 'border-red-500', 'text-red-700');
+                setTimeout(() => {
+                    buttonElement.classList.remove('shake-effect', 'bg-red-50', 'border-red-500', 'text-red-700');
+                }, 500);
+
+                // Display correction assistant card
+                const feedbackText = document.getElementById('feedbackTipText');
+                feedbackText.innerHTML = `Incorrect! <strong>"${level.correctOption}"</strong> fits here.<br><span class="text-xs block mt-1 font-semibold text-slate-500">${level.tip}</span>`;
+                document.getElementById('correctionFeedbackBox').classList.remove('hidden');
+
+                // Voice correct sentence verbally
+                speakSpeechSynthesis(`No, the correct expression is: ${level.correctOption}. ${level.modelSentence}`);
+            }
+        }
+
+        // Apply fallback correction directly
+        function applyAutoSortFallback() {
+            const level = levelsDatabase[currentLevelIndex];
+            const buttons = document.querySelectorAll('#choiceCardsDeck button');
+            buttons.forEach(btn => {
+                if (btn.textContent === level.correctOption) {
+                    verifyExpressionChoice(level.correctOption, btn);
+                }
+            });
+        }
+
+        // TTS Vocal Synthesis
+        function speakSpeechSynthesis(text) {
+            if ('speechSynthesis' in window) {
+                window.speechSynthesis.cancel();
+                const utterance = new SpeechSynthesisUtterance(text);
+                utterance.lang = 'en-US';
+                
+                // Pull adjustable speed rate controller
+                const rateEl = document.getElementById('tempoSelect');
+                const rate = rateEl ? parseFloat(rateEl.value) : speechTempo;
+                utterance.rate = rate;
+
+                // Animate voice tracking indicators
+                const bars = document.querySelectorAll('.wave-bar');
+                bars.forEach(b => b.style.animationPlayState = 'running');
+
+                utterance.onend = () => {
+                    bars.forEach(b => b.style.animationPlayState = 'paused');
+                };
+                utterance.onerror = () => {
+                    bars.forEach(b => b.style.animationPlayState = 'paused');
+                };
+
+                window.speechSynthesis.speak(utterance);
+            }
+        }
+
+        function speakCorrectModelPhrase() {
+            const level = levelsDatabase[currentLevelIndex];
+            if (level) {
+                // No-Spoilers: speak sentence with 'blank' voiced
+                const censoredText = level.modelSentence.replace(level.correctOption, "blank");
+                speakSpeechSynthesis(censoredText);
+            }
+        }
+
+        // Adjust speaking tempo settings
+        function adjustVocalSpeed(val) {
+            speechTempo = parseFloat(val);
+        }
+
+        // Step up Level
+        function nextLevel() {
+            currentLevelIndex++;
+            if (currentLevelIndex < levelsDatabase.length) {
+                initLevel();
+            } else {
+                playSfx('complete');
+                document.getElementById('progressBar').style.width = '100%';
+                document.getElementById('progressLabel').textContent = `6 / 6 Solved`;
+                setTimeout(() => {
+                    document.getElementById('victoryModal').classList.remove('hidden');
+                }, 600);
+            }
+        }
+
+        // Reset Round
+        function restartCalendar() {
+            currentLevelIndex = 0;
+            document.getElementById('victoryModal').classList.add('hidden');
+            initLevel();
+        }
+
+        // Toggle visual grammar helper rules guide
+        function toggleHelperDrawer() {
+            const body = document.getElementById('helperDrawerBody');
+            const chevron = document.getElementById('helperChevron');
+            const isOpen = !body.classList.contains('hidden');
+
+            if (isOpen) {
+                body.classList.add('hidden');
+                chevron.style.transform = 'rotate(0deg)';
+            } else {
+                body.classList.remove('hidden');
+                chevron.style.transform = 'rotate(180deg)';
+            }
+        }
+
+        // Self-contained iframe bootstrap safety
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initLevel);
+        } else {
+            initLevel();
+        }
+    </script>
+</body>
+</html>
